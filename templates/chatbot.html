@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FlyYara – Airport Chatbot</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.5.0/css/all.css" crossorigin="anonymous" />
+</head>
+<body>
+
+  <!-- Loader -->
+  <div id="loader">
+    <div class="plane">
+      <i class="fas fa-plane"></i>
+      <p>Preparing for takeoff...</p>
+    </div>
+  </div>
+
+  <!-- Chatbot Container -->
+  <div class="chat-container">
+    <div class="chat-header">
+      <div class="user-info">
+        <i class="fas fa-plane"></i>
+        <span>FlyYara</span>
+      </div>
+    </div>
+
+    <div class="chat-body" id="chatBody">
+      <!-- Messages will appear here -->
+    </div>
+
+    <div class="chat-footer">
+      <input type="text" id="messageInput" placeholder="Type your message..." />
+      <button>Send</button>
+    </div>
+
+    <div class="icon-options">
+      <i class="fas fa-microphone" onclick="startVoiceChat()"></i>
+      <i class="fas fa-map-marker-alt" onclick="openNavigation()"></i>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script>
+    // Loader control
+    window.addEventListener("load", function () {
+      setTimeout(() => {
+        const loader = document.getElementById("loader");
+        loader.style.opacity = 0;
+        setTimeout(() => {
+          loader.style.display = "none";
+          document.querySelector(".chat-container").style.display = "flex";
+        }, 500);
+      }, 2000);
+    });
+
+    // Send message
+    document.querySelector(".chat-footer button").addEventListener("click", async () => {
+      const input = document.getElementById("messageInput");
+      const userMessage = input.value.trim();
+      if (!userMessage) return;
+
+      const chatBody = document.getElementById("chatBody");
+
+      // Show user message
+      const userDiv = document.createElement("div");
+      userDiv.className = "message user";
+      userDiv.innerText = userMessage;
+      chatBody.appendChild(userDiv);
+      chatBody.scrollTop = chatBody.scrollHeight;
+
+      input.value = "";
+
+      // Send to backend
+      const response = await fetch("/get", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "msg=" + encodeURIComponent(userMessage),
+      });
+
+      const reply = await response.text();
+
+      // Show assistant reply
+      const botDiv = document.createElement("div");
+      botDiv.className = "message assistant";
+      botDiv.innerText = reply;
+      chatBody.appendChild(botDiv);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    });
+
+    // Voice input
+    function startVoiceChat() {
+      const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      recognition.lang = "en-IN";
+      recognition.start();
+
+      recognition.onresult = function (event) {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("messageInput").value = transcript;
+        document.querySelector(".chat-footer button").click();
+      };
+
+      recognition.onerror = function () {
+        alert("Voice input failed. Please try again.");
+      };
+    }
+
+    // Google Maps navigation
+    function openNavigation() {
+      const destination = prompt("Where do you want to go in the airport?");
+      if (destination) {
+        const url = `https://www.google.com/maps/search/?api=1&query=Airport ${encodeURIComponent(destination)}`;
+        window.open(url, "_blank");
+      }
+    }
+  </script>
+
+</body>
+</html>

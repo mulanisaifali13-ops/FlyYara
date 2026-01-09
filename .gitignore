@@ -172,3 +172,11 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+.env
+Data/
+chroma_store/
+research/chroma_db/
+__pycache__/
+*.ipynb_checkpoints
+
